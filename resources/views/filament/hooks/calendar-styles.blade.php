@@ -42,4 +42,20 @@
         flex: 1 1 auto;
         min-height: min-content;
     }
+
+    .turnos-calendar-header {
+        display: flex;
+        align-items: flex-end;
+        gap: 0.75rem;
+    }
+
+    .turnos-calendar-sucursal {
+        width: 14rem;
+    }
+
+    .turnos-calendar-sucursal .fi-sc-form,
+    .turnos-calendar-sucursal .fi-sc,
+    .turnos-calendar-sucursal .fi-fo-field {
+        margin: 0;
+    }
 </style>

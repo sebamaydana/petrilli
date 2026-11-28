@@ -2,10 +2,14 @@
 
 namespace App\Filament\Widgets;
 
+use App\Filament\Resources\Turnos\Schemas\TurnoForm;
+use App\Models\Sucursal;
 use App\Models\Turno;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\TimePicker;
+use Filament\Schemas\Schema;
 use Guava\Calendar\Enums\CalendarViewType;
 use Guava\Calendar\Filament\Actions\CreateAction;
 use Guava\Calendar\Filament\Actions\EditAction;
@@ -17,15 +21,44 @@ use Illuminate\Support\Collection;
 
 class TurnosCalendarWidget extends CalendarWidget
 {
+    protected string $view = 'filament.widgets.turnos-calendar';
+
     protected CalendarViewType $calendarView = CalendarViewType::DayGridMonth;
 
     protected bool $eventClickEnabled = true;
 
     protected ?string $defaultEventClickAction = 'edit';
 
+    public ?int $sucursalId = null;
+
     public function getHeading(): string
     {
         return 'Calendario de Turnos';
+    }
+
+    public function sucursalFilter(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                Select::make('sucursalId')
+                    ->label('Sucursal')
+                    ->placeholder('Todas')
+                    ->selectablePlaceholder()
+                    ->options(fn (): array => Sucursal::query()->activas()->pluck('nombre', 'id')->all())
+                    ->live()
+                    ->afterStateUpdated(fn () => $this->refreshRecords()),
+            ]);
+    }
+
+    public function updatedSucursalId(mixed $value): void
+    {
+        $normalized = filled($value) ? (int) $value : null;
+
+        if ($this->sucursalId !== $normalized) {
+            $this->sucursalId = $normalized;
+        }
+
+        $this->refreshRecords();
     }
 
     public function rendered(): void
@@ -56,6 +89,8 @@ class TurnosCalendarWidget extends CalendarWidget
             ->createAnother(false)
             ->successNotificationTitle('Turno creado')
             ->schema([
+                TurnoForm::campoSucursal()
+                    ->default(fn (): ?int => $this->sucursalId),
                 DatePicker::make('fecha')
                     ->label('Fecha')
                     ->required()
@@ -71,7 +106,11 @@ class TurnosCalendarWidget extends CalendarWidget
                             $set('hora_fin', $state);
                         }
                     }),
-                TimePicker::make('hora_fin')->label('Hora fin')->required()->seconds(false),
+                TimePicker::make('hora_fin')
+                    ->label('Hora fin')
+                    ->required()
+                    ->seconds(false)
+                    ->rule(TurnoForm::reglaSinSuperposicion()),
                 TextInput::make('titulo')->label('Título')->required()->maxLength(255),
             ])
             ->mutateDataUsing(function (array $data): array {
@@ -103,8 +142,10 @@ class TurnosCalendarWidget extends CalendarWidget
     protected function getEvents(FetchInfo $info): Collection | array
     {
         $turnos = Turno::query()
+            ->with('sucursal')
             ->whereDate('fin', '>=', $info->start)
             ->whereDate('inicio', '<=', $info->end)
+            ->when($this->sucursalId, fn ($q) => $q->where('sucursal_id', $this->sucursalId))
             ->get();
 
         return $turnos->map(function (Turno $t) {
@@ -114,13 +155,34 @@ class TurnosCalendarWidget extends CalendarWidget
                 $titulo .= ' - ' . $t->nombre;
             }
 
-            $color = $t->estado === 'libre' ? '#22c55e' : '#94a3b8';
+            if ($this->sucursalId === null && filled($t->sucursal?->nombre)) {
+                $titulo = '[' . $t->sucursal->nombre . '] ' . $titulo;
+            }
 
-            return CalendarEvent::make($t)
+            $colorSucursal = $t->sucursal?->color ?: '#22c55e';
+
+            $background = match ($t->estado) {
+                'pendiente' => '#f59e0b',
+                'confirmado' => '#3b82f6',
+                'cancelado' => '#94a3b8',
+                default => $colorSucursal,
+            };
+
+            $event = CalendarEvent::make($t)
                 ->title($titulo)
                 ->start($t->inicio)
                 ->end($t->fin)
-                ->backgroundColor($color);
+                ->backgroundColor($background);
+
+            if ($this->sucursalId === null) {
+                $event->styles([
+                    'border-color' => $colorSucursal,
+                    'border-width' => '3px',
+                    'border-style' => 'solid',
+                ]);
+            }
+
+            return $event;
         });
     }
 }
