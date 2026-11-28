@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Turnos\Pages;
 
+use App\Filament\Resources\Turnos\Schemas\TurnoForm;
 use App\Filament\Resources\Turnos\TurnosResource;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Forms\Components\DatePicker;
@@ -19,6 +20,7 @@ class CreateTurno extends CreateRecord
         return $schema
             ->columns(2)
             ->schema([
+				TurnoForm::campoSucursal(),
 				DatePicker::make('fecha')
 					->label('Fecha')
 					->required()
@@ -34,7 +36,11 @@ class CreateTurno extends CreateRecord
 							$set('hora_fin', $state);
 						}
 					}),
-				TimePicker::make('hora_fin')->label('Hora fin')->required()->seconds(false),
+				TimePicker::make('hora_fin')
+					->label('Hora fin')
+					->required()
+					->seconds(false)
+					->rule(TurnoForm::reglaSinSuperposicion()),
                 TextInput::make('titulo')->label('Título')->required()->maxLength(255),
             ]);
     }
