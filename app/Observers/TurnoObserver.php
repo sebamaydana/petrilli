@@ -13,13 +13,19 @@ class TurnoObserver
 	 */
 	public function created(Turno $turno): void
 	{
+		$turno->load('sucursal');
+
+		$correoLaboratorio = filled($turno->sucursal?->correo)
+			? $turno->sucursal->correo
+			: config('mail.laboratorio', 'petrillilaboratorio@gmail.com');
+
 		// Enviar correo al paciente si hay correo cargado
 		if (filled($turno->correo)) {
 			Mail::to($turno->correo)->send(new TurnoReservadoMail($turno, true));
 		}
 
 		// Enviar correo a la casilla del laboratorio
-		Mail::to('petrillilaboratorio@gmail.com')->send(new TurnoReservadoMail($turno, false));
+		Mail::to($correoLaboratorio)->send(new TurnoReservadoMail($turno, false));
 	}
 }
 

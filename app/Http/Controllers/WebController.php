@@ -163,9 +163,15 @@ class WebController extends Controller
 		});
 
 		// Enviar correo de confirmación de reserva (en espera de confirmación) con BCC al laboratorio
+		$turno->load('sucursal');
+
+		$correoLaboratorio = filled($turno->sucursal?->correo)
+			? $turno->sucursal->correo
+			: config('mail.laboratorio', 'petrillilaboratorio@gmail.com');
+
 		if (filled($turno->correo)) {
 			Mail::to($turno->correo)
-				->bcc('petrillilaboratorio@gmail.com')
+				->bcc($correoLaboratorio)
 				->send(new TurnoReservadoMail($turno, true));
 		}
 

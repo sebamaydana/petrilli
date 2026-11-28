@@ -113,4 +113,6 @@ return [
         'name' => env('MAIL_FROM_NAME', 'Example'),
     ],
 
+    'laboratorio' => env('MAIL_LABORATORIO', 'petrillilaboratorio@gmail.com'),
+
 ];

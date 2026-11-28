@@ -85,6 +85,20 @@
 			@endphp
 
 			<table class="table">
+				@if($turno->sucursal)
+					<tr>
+						<th>Sucursal</th>
+						<td>
+							{{ $turno->sucursal->nombre }}
+							@if(filled($turno->sucursal->direccion))
+								<br>{{ $turno->sucursal->direccion }}
+							@endif
+							@if(filled($turno->sucursal->telefono))
+								<br>{{ $turno->sucursal->telefono }}
+							@endif
+						</td>
+					</tr>
+				@endif
 				<tr>
 					<th>Fecha y hora de inicio</th>
 					<td>{{ $inicioFmt }}</td>
