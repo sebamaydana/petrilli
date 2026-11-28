@@ -1,0 +1,14 @@
+---
+description: Contexto del laboratorio Petrilli (Laravel, Filament, marca y convenciones)
+alwaysApply: true
+---
+
+# Contexto del proyecto
+
+- Stack: Laravel 11, PHP 8.2, Filament 4. Panel admin en `app/Providers/Filament/AdminPanelProvider.php` (dominio `sistema.petrillilab.com.ar`).
+- Resources de Filament: `app/Filament/Resources/<Plural>/<Nombre>Resource.php`, con `Pages/`, `Schemas/<Nombre>Form.php` y `Tables/<Plural>Table.php`. Referencias: `app/Filament/Resources/Sucursales` y `app/Filament/Resources/Noticias` (este usa `TrashedFilter` y `navigationGroup` 'Web').
+- El modelo `App\Models\Sucursal` ya existe (tabla `sucursales`, SoftDeletes, campos `nombre`, `direccion`, `telefono`, `correo`, `color`, `activo`, `orden`; scope `activas()`).
+- Rutas por subdominio en `routes/web.php` con `Route::domain(...)`. La web pública usa `resources/views/web/layout/plantilla.blade.php`, con Poppins/Roboto y el logo en `public/images/logo.png` (`asset('images/logo.png')`).
+- Colores de marca: primario `#3368c6`, azul secundario `#1e76bd`, turquesa `#00aaa6`, verde `#89b222`, naranja `#e48a00`, texto `#444`.
+- Código, nombres de tablas y columnas, labels y mensajes en español.
+- No modificar funcionalidades existentes (turnos, estudios, pacientes, etc.) salvo pedido explícito.

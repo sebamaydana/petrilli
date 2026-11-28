@@ -20,9 +20,8 @@ class DatabaseSeeder extends Seeder
             'email' => 'test@example.com',
         ]);
 
-        // Crear pacientes de prueba
         $this->call([
-            
+            OpinionCriterioSeeder::class,
         ]);
     }
 }

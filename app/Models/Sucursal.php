@@ -37,6 +37,11 @@ class Sucursal extends Model
         return $this->hasMany(Turno::class);
     }
 
+    public function opiniones()
+    {
+        return $this->hasMany(Opinion::class);
+    }
+
     public function scopeActivas($query)
     {
         return $query->where('activo', true)->orderBy('orden')->orderBy('nombre');
