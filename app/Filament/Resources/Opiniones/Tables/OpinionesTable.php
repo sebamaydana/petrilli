@@ -140,6 +140,9 @@ class OpinionesTable
                     ),
                 TrashedFilter::make(),
             ])
+            ->headerActions([
+                OpinionResource::accionExportarExcel(),
+            ])
             ->recordActions([
                 ViewAction::make(),
                 OpinionResource::accionMarcarGestionada(),
@@ -169,6 +172,7 @@ class OpinionesTable
                                 ->send();
                         })
                         ->deselectRecordsAfterCompletion(),
+                    OpinionResource::accionExportarSeleccionadas(),
                     DeleteBulkAction::make(),
                 ]),
             ]);

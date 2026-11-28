@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Opiniones;
 
 use App\Enums\EstadoOpinion;
+use App\Exports\OpinionesExport;
 use App\Filament\Resources\Opiniones\Pages\ListOpiniones;
 use App\Filament\Resources\Opiniones\Pages\ViewOpinion;
 use App\Filament\Resources\Opiniones\Schemas\OpinionInfolist;
@@ -10,15 +11,19 @@ use App\Filament\Resources\Opiniones\Tables\OpinionesTable;
 use App\Models\Opinion;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use UnitEnum;
 
 class OpinionResource extends Resource
@@ -129,6 +134,33 @@ class OpinionResource extends Resource
                     ->success()
                     ->send();
             });
+    }
+
+    public static function accionExportarExcel(): Action
+    {
+        return Action::make('exportarExcel')
+            ->label('Exportar a Excel')
+            ->icon(Heroicon::OutlinedArrowDownTray)
+            ->action(function (HasTable $livewire): BinaryFileResponse {
+                return Excel::download(
+                    new OpinionesExport($livewire->getFilteredTableQuery() ?? Opinion::query()),
+                    OpinionesExport::nombreArchivo(),
+                );
+            });
+    }
+
+    public static function accionExportarSeleccionadas(): BulkAction
+    {
+        return BulkAction::make('exportarSeleccionadas')
+            ->label('Exportar seleccionadas')
+            ->icon(Heroicon::OutlinedArrowDownTray)
+            ->action(function (HasTable $livewire): BinaryFileResponse {
+                return Excel::download(
+                    new OpinionesExport(clone $livewire->getSelectedTableRecordsQuery()),
+                    OpinionesExport::nombreArchivo(),
+                );
+            })
+            ->deselectRecordsAfterCompletion();
     }
 
     public static function textoPromedio(?float $promedio): ?string
