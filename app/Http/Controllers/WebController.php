@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\TurnoReservadoMail;
 use App\Models\Estudio;
 use App\Models\Instructivo;
 use App\Models\Noticia;
 use App\Models\Sucursal;
 use App\Models\Turno;
-use App\Mail\TurnoReservadoMail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -20,35 +20,46 @@ class WebController extends Controller
     public function index()
     {
         $noticias = Noticia::where('estado', 'activo')->orderBy('fecha', 'desc')->limit(3)->get();
+
         return view('web.inicio', compact('noticias'));
     }
 
-    public function nosotros(){
+    public function nosotros()
+    {
         $noticias = Noticia::where('estado', 'activo')->orderBy('fecha', 'desc')->limit(3)->get();
+
         return view('web.nosotros', compact('noticias'));
     }
 
-    public function instructivos(){
+    public function instructivos()
+    {
         $noticias = Noticia::where('estado', 'activo')->orderBy('fecha', 'desc')->limit(3)->get();
         $instructivos = Instructivo::where('estado', 'activo')->orderBy('orden', 'asc')->get();
+
         return view('web.instructivos', compact('noticias', 'instructivos'));
     }
 
-    public function actualidad(){
+    public function actualidad()
+    {
         $noticias = Noticia::where('estado', 'activo')->orderBy('fecha', 'desc')->get();
+
         return view('web.actualidad', compact('noticias'));
     }
 
-    public function noticia($id = 0){
+    public function noticia($id = 0)
+    {
         $noticia = Noticia::find($id);
-        if(!$noticia){
+        if (! $noticia) {
             return redirect()->route('web.actualidad');
         }
+
         return view('web.noticia', compact('noticia'));
     }
 
-    public function contacto(){
+    public function contacto()
+    {
         $noticias = Noticia::where('estado', 'activo')->orderBy('fecha', 'desc')->limit(3)->get();
+
         return view('web.contacto', compact('noticias'));
     }
 
@@ -58,7 +69,7 @@ class WebController extends Controller
 
         $path = $estudio->pdf;
 
-        if (!Storage::disk('local')->exists($path)) {
+        if (! Storage::disk('local')->exists($path)) {
             abort(404, 'Archivo no encontrado');
         }
 
@@ -71,7 +82,7 @@ class WebController extends Controller
         }
 
         $headers = [
-            'Content-Type'        => 'application/pdf',
+            'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="estudio.pdf"',
         ];
 
@@ -135,7 +146,7 @@ class WebController extends Controller
             'celular.required' => 'Ingresá un número de contacto.',
         ]);
 
-		$turno = DB::transaction(function () use ($data) {
+        $turno = DB::transaction(function () use ($data) {
             $turno = Turno::lockForUpdate()->find($data['turno_id']);
 
             if (! $turno || $turno->estado !== 'libre') {
@@ -158,22 +169,22 @@ class WebController extends Controller
                 'comentario' => $data['comentario'] ?? null,
                 'estado' => 'pendiente',
             ]);
-			
-			return $turno->fresh();
-		});
 
-		// Enviar correo de confirmación de reserva (en espera de confirmación) con BCC al laboratorio
-		$turno->load('sucursal');
+            return $turno->fresh();
+        });
 
-		$correoLaboratorio = filled($turno->sucursal?->correo)
-			? $turno->sucursal->correo
-			: config('mail.laboratorio', 'petrillilaboratorio@gmail.com');
+        // Enviar correo de confirmación de reserva (en espera de confirmación) con BCC al laboratorio
+        $turno->load('sucursal');
 
-		if (filled($turno->correo)) {
-			Mail::to($turno->correo)
-				->bcc($correoLaboratorio)
-				->send(new TurnoReservadoMail($turno, true));
-		}
+        $correoLaboratorio = filled($turno->sucursal?->correo)
+            ? $turno->sucursal->correo
+            : config('mail.laboratorio', 'petrillilaboratorio@gmail.com');
+
+        if (filled($turno->correo)) {
+            Mail::to($turno->correo)
+                ->bcc($correoLaboratorio)
+                ->send(new TurnoReservadoMail($turno, true));
+        }
 
         return redirect()
             ->route('web.turnos')

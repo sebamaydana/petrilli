@@ -1,15 +1,18 @@
 <?php
+
 // app/Providers/Filament/PatientPanelProvider.php
+
 namespace App\Providers\Filament;
 
-use Filament\Panel;
-use Filament\PanelProvider;
 use App\Filament\Pacientes\Pages\Auth\Login as PacienteLogin;
 use App\Filament\Pacientes\Pages\Dashboard;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Panel;
+use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\Support\Enums\Width;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
@@ -23,13 +26,13 @@ class PacientePanelProvider extends PanelProvider
     {
         return $panel
             ->id('pacientes')
-            ->path('/pacientes')                                    // Ruta raíz del subdominio            
+            ->path('/pacientes')                                    // Ruta raíz del subdominio
             ->domain('pacientes.petrillilab.com.ar')        // Subdominio específico
             ->login(PacienteLogin::class)                  // login personalizado (DNI)
             ->authGuard('paciente')
             ->brandLogo(asset('images/logo.png'))
             ->brandLogoHeight('3rem')
-            ->fullWidth(true)
+            ->maxContentWidth(Width::Full)
             ->favicon(asset('images/favicon.png'))
             ->colors([
                 'primary' => Color::Blue,

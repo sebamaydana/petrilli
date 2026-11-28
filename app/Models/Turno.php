@@ -51,5 +51,3 @@ class Turno extends Model
             ->exists();
     }
 }
-
-

@@ -139,7 +139,7 @@ class TurnosCalendarWidget extends CalendarWidget
             ]);
     }
 
-    protected function getEvents(FetchInfo $info): Collection | array
+    protected function getEvents(FetchInfo $info): Collection|array
     {
         $turnos = Turno::query()
             ->with('sucursal')
@@ -152,11 +152,11 @@ class TurnosCalendarWidget extends CalendarWidget
             $titulo = $t->titulo;
 
             if (filled($t->nombre)) {
-                $titulo .= ' - ' . $t->nombre;
+                $titulo .= ' - '.$t->nombre;
             }
 
             if ($this->sucursalId === null && filled($t->sucursal?->nombre)) {
-                $titulo = '[' . $t->sucursal->nombre . '] ' . $titulo;
+                $titulo = '['.$t->sucursal->nombre.'] '.$titulo;
             }
 
             $colorSucursal = $t->sucursal?->color ?: '#22c55e';
