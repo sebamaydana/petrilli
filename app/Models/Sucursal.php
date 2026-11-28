@@ -41,4 +41,12 @@ class Sucursal extends Model
     {
         return $query->where('activo', true)->orderBy('orden')->orderBy('nombre');
     }
+
+    public function tieneTurnosFuturosPendientesOConfirmados(): bool
+    {
+        return $this->turnos()
+            ->where('inicio', '>', now())
+            ->whereIn('estado', ['pendiente', 'confirmado'])
+            ->exists();
+    }
 }
