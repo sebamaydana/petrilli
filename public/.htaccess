@@ -1,3 +1,21 @@
+# MIME types correctos (PDF.js usa modulos .mjs y archivos .wasm).
+# Sin esto, Apache/LiteSpeed los sirve como text/plain y el navegador rechaza
+# el modulo: "Failed to load module script ... MIME type of text/plain".
+<IfModule mod_mime.c>
+    AddType text/javascript .mjs
+    AddType application/wasm .wasm
+    AddType application/json .json
+    AddType font/woff2 .woff2
+</IfModule>
+
+# Respaldo si el host ignora AddType.
+<FilesMatch "\.mjs$">
+    ForceType text/javascript
+</FilesMatch>
+<FilesMatch "\.wasm$">
+    ForceType application/wasm
+</FilesMatch>
+
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes
