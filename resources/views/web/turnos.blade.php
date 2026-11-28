@@ -34,6 +34,14 @@
                 </div>
             @endif
 
+            @php
+                $sucursalSeleccionada = old('sucursal_id', $sucursalQuery);
+                if (blank($sucursalSeleccionada) && $sucursales->count() === 1) {
+                    $sucursalSeleccionada = $sucursales->first()->id;
+                }
+                $sucursalActual = $sucursales->firstWhere('id', $sucursalSeleccionada);
+            @endphp
+
             <div class="row">
                 <div class="col-lg-7">
                     <div class="card bg-light h-100">
@@ -59,13 +67,13 @@
                                     @php
                                         $fechaCarbon = \Illuminate\Support\Carbon::parse($fecha)->locale(app()->getLocale());
                                     @endphp
-                                    <div class="mb-3 {{ !$loop->last ? 'pb-3 border-bottom' : '' }}">
+                                    <div class="mb-3 turno-dia {{ !$loop->last ? 'pb-3 border-bottom' : '' }}">
                                         <h5 class="text-uppercase text-muted small mb-2">
                                             {{ $fechaCarbon->translatedFormat('l d \\de F') }}
                                         </h5>
                                         <ul class="marker-list-md mb-0">
                                             @foreach ($turnosDelDia as $turno)
-                                                <li class="d-flex justify-content-between align-items-center">
+                                                <li class="d-flex justify-content-between align-items-center" data-sucursal="{{ $turno->sucursal_id }}">
                                                     <span>
                                                         <strong>{{ $turno->inicio->format('H:i') }} hs</strong>
                                                         <span class="text-muted"> &mdash; {{ $turno->titulo }}</span>
@@ -90,12 +98,38 @@
                             <form action="{{ route('web.turnos.reservar') }}" method="POST" class="mt-3">
                                 @csrf
                                 <div class="form-group">
+                                    <label for="sucursal_id">Sucursal</label>
+                                    <select name="sucursal_id" id="sucursal_id" required
+                                        class="form-control @error('sucursal_id') is-invalid @enderror"
+                                        {{ $sucursales->isEmpty() ? 'disabled' : '' }}>
+                                        @if ($sucursales->count() !== 1)
+                                            <option value="">Seleccioná una sucursal</option>
+                                        @endif
+                                        @foreach ($sucursales as $sucursal)
+                                            <option value="{{ $sucursal->id }}"
+                                                data-direccion="{{ $sucursal->direccion }}"
+                                                data-telefono="{{ $sucursal->telefono }}"
+                                                @selected($sucursalSeleccionada == $sucursal->id)>
+                                                {{ $sucursal->nombre }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    @error('sucursal_id')
+                                        <div class="invalid-feedback d-block">{{ $message }}</div>
+                                    @enderror
+                                    <div id="sucursal-detalle" class="small text-muted mt-2 mb-0"@unless ($sucursalActual && (filled($sucursalActual->direccion) || filled($sucursalActual->telefono))) hidden @endunless>
+                                        <div id="sucursal-direccion"@unless ($sucursalActual && filled($sucursalActual->direccion)) hidden @endunless>{{ $sucursalActual->direccion ?? '' }}</div>
+                                        <div id="sucursal-telefono"@unless ($sucursalActual && filled($sucursalActual->telefono)) hidden @endunless>{{ $sucursalActual->telefono ?? '' }}</div>
+                                    </div>
+                                </div>
+                                <div class="form-group">
                                     <label for="turno_id">Horarios</label>
                                     <select name="turno_id" id="turno_id" class="form-control @error('turno_id') is-invalid @enderror"
-                                        {{ $turnosDisponibles->isEmpty() ? 'disabled' : '' }}>
+                                        {{ $turnosDisponibles->isEmpty() || blank($sucursalSeleccionada) ? 'disabled' : '' }}>
                                         <option value="">Seleccioná un turno</option>
                                         @foreach ($turnosDisponibles as $turno)
-                                            <option value="{{ $turno->id }}" @selected(old('turno_id') == $turno->id)>
+                                            <option value="{{ $turno->id }}" data-sucursal="{{ $turno->sucursal_id }}"
+                                                @selected(old('turno_id') == $turno->id)>
                                                 {{ $turno->inicio->format('d/m H:i') }} hs · {{ $turno->titulo }}
                                             </option>
                                         @endforeach
@@ -164,5 +198,84 @@
             </div>
         </div>
     </div>
+
+    <script>
+        (function () {
+            var sucursalSelect = document.getElementById('sucursal_id');
+            var turnoSelect = document.getElementById('turno_id');
+            var detalle = document.getElementById('sucursal-detalle');
+            var direccionEl = document.getElementById('sucursal-direccion');
+            var telefonoEl = document.getElementById('sucursal-telefono');
+
+            if (!sucursalSelect || !turnoSelect || !detalle || !direccionEl || !telefonoEl) {
+                return;
+            }
+
+            function actualizarDetalle() {
+                var option = sucursalSelect.options[sucursalSelect.selectedIndex];
+                var direccion = option ? (option.getAttribute('data-direccion') || '') : '';
+                var telefono = option ? (option.getAttribute('data-telefono') || '') : '';
+
+                direccionEl.textContent = direccion;
+                telefonoEl.textContent = telefono;
+                direccionEl.hidden = direccion === '';
+                telefonoEl.hidden = telefono === '';
+                detalle.hidden = direccion === '' && telefono === '';
+            }
+
+            function filtrarTurnos(resetTurno) {
+                var sucursalId = sucursalSelect.value;
+
+                if (resetTurno) {
+                    turnoSelect.value = '';
+                }
+
+                turnoSelect.disabled = sucursalId === '' || sucursalSelect.disabled;
+
+                Array.prototype.forEach.call(turnoSelect.options, function (option) {
+                    if (!option.value) {
+                        option.hidden = false;
+                        option.disabled = false;
+                        option.style.display = '';
+                        return;
+                    }
+
+                    var coincide = sucursalId !== '' && option.getAttribute('data-sucursal') === sucursalId;
+                    option.hidden = !coincide;
+                    option.disabled = !coincide;
+                    option.style.display = coincide ? '' : 'none';
+                });
+
+                if (turnoSelect.selectedOptions.length && turnoSelect.selectedOptions[0].disabled) {
+                    turnoSelect.value = '';
+                }
+
+                document.querySelectorAll('.turno-dia').forEach(function (dia) {
+                    var visible = 0;
+
+                    dia.querySelectorAll('[data-sucursal]').forEach(function (item) {
+                        var mostrar = sucursalId === '' || item.getAttribute('data-sucursal') === sucursalId;
+                        item.hidden = !mostrar;
+                        if (mostrar) {
+                            item.style.removeProperty('display');
+                            visible += 1;
+                        } else {
+                            item.style.setProperty('display', 'none', 'important');
+                        }
+                    });
+
+                    dia.hidden = sucursalId !== '' && visible === 0;
+                });
+
+                actualizarDetalle();
+            }
+
+            sucursalSelect.addEventListener('change', function () {
+                filtrarTurnos(true);
+            });
+
+            filtrarTurnos(false);
+        })();
+    </script>
 @endsection
 

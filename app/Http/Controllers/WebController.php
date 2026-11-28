@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Estudio;
 use App\Models\Instructivo;
 use App\Models\Noticia;
+use App\Models\Sucursal;
 use App\Models\Turno;
 use App\Mail\TurnoReservadoMail;
 use Illuminate\Http\Request;
@@ -77,27 +78,46 @@ class WebController extends Controller
         return response()->file(Storage::disk('local')->path($path), $headers);
     }
 
-    public function turnos()
+    public function turnos(Request $request)
     {
         $noticias = Noticia::where('estado', 'activo')->orderBy('fecha', 'desc')->limit(3)->get();
+
+        $sucursales = Sucursal::activas()
+            ->whereHas('turnos', fn ($query) => $query
+                ->where('estado', 'libre')
+                ->where('inicio', '>=', now()))
+            ->get();
+
         $turnosDisponibles = Turno::query()
+            ->with('sucursal')
             ->where('estado', 'libre')
             ->where('inicio', '>=', now())
             ->orderBy('inicio')
             ->get();
 
-        return view('web.turnos', compact('noticias', 'turnosDisponibles'));
+        $sucursalQueryId = $request->integer('sucursal');
+        $sucursalQuery = $sucursales->contains('id', $sucursalQueryId) ? $sucursalQueryId : null;
+
+        return view('web.turnos', compact('noticias', 'turnosDisponibles', 'sucursales', 'sucursalQuery'));
     }
 
     public function reservarTurno(Request $request)
     {
         $data = $request->validate([
+            'sucursal_id' => [
+                'required',
+                'integer',
+                Rule::exists('sucursales', 'id')->where(fn ($query) => $query
+                    ->where('activo', 1)
+                    ->whereNull('deleted_at')),
+            ],
             'turno_id' => [
                 'required',
                 'integer',
                 Rule::exists('turnos', 'id')->where(fn ($query) => $query
                     ->where('estado', 'libre')
-                    ->where('inicio', '>=', now())),
+                    ->where('inicio', '>=', now())
+                    ->where('sucursal_id', $request->sucursal_id)),
             ],
             'nombre' => ['required', 'string', 'max:255'],
             'dni' => ['nullable', 'string', 'max:50'],
@@ -105,6 +125,8 @@ class WebController extends Controller
             'celular' => ['required', 'string', 'max:50'],
             'comentario' => ['nullable', 'string', 'max:1000'],
         ], [
+            'sucursal_id.required' => 'Seleccioná una sucursal.',
+            'sucursal_id.exists' => 'La sucursal seleccionada no está disponible.',
             'turno_id.required' => 'Seleccioná un turno disponible.',
             'turno_id.exists' => 'El turno seleccionado ya no está disponible.',
             'nombre.required' => 'Ingresá tu nombre completo.',
@@ -119,6 +141,12 @@ class WebController extends Controller
             if (! $turno || $turno->estado !== 'libre') {
                 throw ValidationException::withMessages([
                     'turno_id' => 'El turno elegido ya no está disponible. Seleccioná otro horario.',
+                ]);
+            }
+
+            if ((int) $turno->sucursal_id !== (int) $data['sucursal_id']) {
+                throw ValidationException::withMessages([
+                    'turno_id' => 'El turno elegido no corresponde a la sucursal seleccionada.',
                 ]);
             }
 

@@ -29,6 +29,7 @@ class PacientePanelProvider extends PanelProvider
             ->authGuard('paciente')
             ->brandLogo(asset('images/logo.png'))
             ->brandLogoHeight('3rem')
+            ->fullWidth(true)
             ->favicon(asset('images/favicon.png'))
             ->colors([
                 'primary' => Color::Blue,
