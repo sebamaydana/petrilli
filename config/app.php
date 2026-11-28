@@ -54,6 +54,8 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    'opiniones_domain' => env('OPINIONES_DOMAIN', 'opiniones.petrillilab.com.ar'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

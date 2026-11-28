@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\EstudioController;
+use App\Http\Controllers\OpinionController;
 use App\Http\Controllers\PdfViewerController;
 use App\Http\Controllers\WebController;
 use Illuminate\Routing\RouteGroup;
@@ -37,6 +38,14 @@ Route::domain('petrillilab.com.ar')->group(function () {
     Route::get('/estudios/{token}/pdf', [webController::class, 'verPdfPublic'])->name('public.estudios.pdf');
 });
 
+Route::domain(config('app.opiniones_domain'))->name('opiniones.')->group(function () {
+    Route::get('/', [OpinionController::class, 'index'])->name('index');
+    Route::post('/enviar', [OpinionController::class, 'store'])
+        ->middleware('throttle:5,1')
+        ->name('store');
+    Route::get('/gracias', [OpinionController::class, 'gracias'])->name('gracias');
+});
+
 Route::domain('pacientes.petrillilab.com.ar')->group(function () {
     Route::get('/', \App\Filament\Pacientes\Pages\Auth\Login::class)->name('filament.pacientes.auth.login');
     Route::get('/pacientes/estudios/{id}/pdf', [EstudioController::class, 'verPdf'])
@@ -57,4 +66,3 @@ Route::get('/estudios/{id}/pdf', [EstudioController::class, 'verPdf'])
 Route::get('/visor-pdf/{id}', [PdfViewerController::class, 'show'])
     ->middleware('auth')
     ->name('visor.pdf');
-
