@@ -1,4 +1,11 @@
 <style>
+    /* Titulo del mes en mayusculas (Guava) */
+    [data-calendar] .ec-title,
+    [data-calendar] .ec-toolbar .ec-title,
+    [data-calendar] .ec-toolbar h2 {
+        text-transform: uppercase !important;
+    }
+
     /* Títulos de turnos completos en la vista mensual (vkurko dayGrid) */
     .ec-day-grid .ec-event {
         height: auto !important;

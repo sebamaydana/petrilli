@@ -13,6 +13,7 @@ class Turno extends Model
     protected $table = 'turnos';
 
     protected $fillable = [
+        'sucursal_id',
         'inicio',
         'fin',
         'titulo',
@@ -32,6 +33,11 @@ class Turno extends Model
     protected $attributes = [
         'estado' => 'libre',
     ];
+
+    public function sucursal()
+    {
+        return $this->belongsTo(Sucursal::class);
+    }
 }
 
 

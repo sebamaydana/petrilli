@@ -36,12 +36,12 @@
         }
     },
     "scripts": {
-        "post-autoload-dump": [
+        "post-autoload-dump": [],
+        "post-update-cmd": [],
+        "refresh": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi",
-            "@php artisan filament:upgrade"
-        ],
-        "post-update-cmd": [
+            "@php artisan filament:upgrade",
             "@php artisan vendor:publish --tag=laravel-assets --ansi --force"
         ],
         "post-root-package-install": [
@@ -56,6 +56,9 @@
             "Composer\\Config::disableProcessTimeout",
             "npx concurrently -c \"#93c5fd,#c4b5fd,#fb7185,#fdba74\" \"php artisan serve\" \"php artisan queue:listen --tries=1\" \"php artisan pail --timeout=0\" \"npm run dev\" --names=server,queue,logs,vite"
         ]
+    },
+    "scripts-descriptions": {
+        "refresh": "Descubre paquetes, actualiza Filament y publica assets. Correr despues de cada composer install/update (los scripts automaticos estan vacios porque el deploy de Hostinger no tiene proc_open)."
     },
     "extra": {
         "laravel": {
