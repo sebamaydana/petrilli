@@ -12,6 +12,7 @@ use App\Models\OpinionCriterio;
 use App\Models\Sucursal;
 use App\Models\User;
 use Filament\Facades\Filament;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -103,6 +104,17 @@ class OpinionResourceTest extends TestCase
         $this->assertSame('Llamamos al paciente', $opinion->nota_interna);
         $this->assertSame(auth()->id(), $opinion->gestionada_por);
         $this->assertNotNull($opinion->gestionada_at);
+    }
+
+    public function test_el_listado_descarga_el_cartel_qr(): void
+    {
+        Livewire::test(ListOpiniones::class)
+            ->assertSee('Descargar cartel QR')
+            ->assertActionExists('descargarCartelQr')
+            ->assertActionHasLabel('descargarCartelQr', 'Descargar cartel QR')
+            ->assertActionHasIcon('descargarCartelQr', Heroicon::OutlinedQrCode)
+            ->callAction('descargarCartelQr')
+            ->assertFileDownloaded('cartel-opiniones.png', contentType: 'image/png');
     }
 
     public function test_marcar_como_leidas_no_pisa_las_gestionadas(): void
